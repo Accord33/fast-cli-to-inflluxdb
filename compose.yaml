@@ -1,0 +1,14 @@
+services:
+  fastcom-uploader:
+    build: .
+    image: fast-cli-to-influxdb:local
+    init: true
+    cap_add:
+      - SYS_ADMIN
+    environment:
+      INFLUX_URL: ${INFLUX_URL:-http://influxdb.example.local:8086}
+      INFLUX_ORG: ${INFLUX_ORG:-}
+      INFLUX_TOKEN: ${INFLUX_TOKEN:-}
+      INFLUX_BUCKET: ${INFLUX_BUCKET:-example-bucket}
+      SOURCE_NAME: ${SOURCE_NAME:-}
+    restart: "no"
