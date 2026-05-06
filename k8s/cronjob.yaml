@@ -1,0 +1,30 @@
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: fastcom-uploader
+  namespace: fastcom-monitoring
+spec:
+  schedule: "*/15 * * * *"
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 1
+      activeDeadlineSeconds: 300
+      template:
+        spec:
+          restartPolicy: Never
+          containers:
+            - name: fastcom-uploader
+              image: "<registry>/fast-cli-to-influxdb:<tag>"
+              imagePullPolicy: IfNotPresent
+              envFrom:
+                - configMapRef:
+                    name: fastcom-uploader-config
+                - secretRef:
+                    name: fastcom-uploader-secret
+              securityContext:
+                capabilities:
+                  add:
+                    - SYS_ADMIN

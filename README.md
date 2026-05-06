@@ -56,6 +56,56 @@ Run every 15 minutes:
 
 Use the absolute path where this repository is cloned on the Linux host.
 
+## Kubernetes CronJob
+
+This repository also includes plain Kubernetes manifest templates under `k8s/` for running the speed test as a `CronJob` every 15 minutes. Keep the committed files as templates, and put environment-specific copies under `k8s/local/`.
+
+Build and push an image that your Kubernetes cluster can pull:
+
+```sh
+docker build -t <registry>/fast-cli-to-influxdb:<tag> .
+docker push <registry>/fast-cli-to-influxdb:<tag>
+```
+
+Copy the templates to the ignored local directory:
+
+```sh
+cp k8s/namespace.yaml k8s/local/
+cp k8s/configmap.yaml k8s/local/
+cp k8s/secret.yaml k8s/local/
+cp k8s/cronjob.yaml k8s/local/
+```
+
+Before applying the manifests, edit these local-only placeholder values:
+
+- `k8s/local/cronjob.yaml`: replace `<registry>/fast-cli-to-influxdb:<tag>` with the pushed image.
+- `k8s/local/configmap.yaml`: set `INFLUX_URL`, `INFLUX_ORG`, `INFLUX_BUCKET`, and `SOURCE_NAME`.
+- `k8s/local/secret.yaml`: set `INFLUX_TOKEN`. Keep the real token out of Git.
+
+Apply the manifests:
+
+```sh
+kubectl apply -f k8s/local/
+```
+
+Check the CronJob, Jobs, and Pods:
+
+```sh
+kubectl -n fastcom-monitoring get cronjob,jobs,pods
+```
+
+Run one manual test Job from the CronJob:
+
+```sh
+kubectl -n fastcom-monitoring create job --from=cronjob/fastcom-uploader fastcom-uploader-manual
+```
+
+View the Job logs:
+
+```sh
+kubectl -n fastcom-monitoring logs job/fastcom-uploader-manual
+```
+
 ## InfluxDB Data
 
 Measurement: `fastcom_speed`
@@ -79,7 +129,7 @@ The app intentionally does not write `userIp` or `userLocation`.
 ## Troubleshooting
 
 - If Docker cannot reach InfluxDB, confirm the Linux host can route to `INFLUX_URL` and that InfluxDB listens on the network interface.
-- If Chromium fails to start, keep the `SYS_ADMIN` capability in `compose.yaml`; it is there for the Chromium sandbox used by Puppeteer.
+- If Chromium fails to start, keep the `SYS_ADMIN` capability in `compose.yaml` or `k8s/cronjob.yaml`; it is there for the Chromium sandbox used by Puppeteer.
 - If the service exits with an environment error, check `.env` for `INFLUX_ORG`, `INFLUX_TOKEN`, and `INFLUX_BUCKET`.
 
 ## Development

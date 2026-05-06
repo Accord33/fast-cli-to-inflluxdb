@@ -1,0 +1,10 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: fastcom-uploader-config
+  namespace: fastcom-monitoring
+data:
+  INFLUX_URL: "http://influxdb.example.local:8086"
+  INFLUX_ORG: "example-org"
+  INFLUX_BUCKET: "example-bucket"
+  SOURCE_NAME: "example-host"
